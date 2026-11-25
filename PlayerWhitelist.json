@@ -103,7 +103,16 @@
       "attackable": false,
       "level": 1,
       "time": 0,
-      "tags": [],
+      "tags": [
+        {
+          "text": "Fellow Mimi",
+          "color": [
+            31,
+            47,
+            123
+          ]
+        }
+      ],
       "note": "Fellow Mimi"
     }
   },
