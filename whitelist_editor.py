@@ -4,11 +4,13 @@ import hashlib
 import json
 import os
 import random
+import subprocess
 import time
 import urllib.error
 import urllib.request
 
-DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'PlayerWhitelist.json')
+REPO_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_FILE = os.path.join(REPO_DIR, 'PlayerWhitelist.json')
 PROXY = 'http://127.0.0.1:7890'
 _opener = urllib.request.build_opener(
     urllib.request.ProxyHandler({'http': PROXY, 'https': PROXY})
@@ -20,11 +22,58 @@ with open(DATA_FILE, 'r', encoding='utf-8') as f:
 state = {'dirty': False}
 
 
-def save():
+def run_git(args):
+    env = os.environ.copy()
+    env.setdefault('http_proxy', PROXY)
+    env.setdefault('https_proxy', PROXY)
+    return subprocess.run(
+        ['git'] + args,
+        cwd=REPO_DIR,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        timeout=60
+    )
+
+
+def sync_to_git():
+    relative = os.path.basename(DATA_FILE)
+    try:
+        result = run_git(['add', '--', relative])
+        if result.returncode:
+            return 'git add failed: ' + result.stdout.strip()
+
+        result = run_git(['diff', '--cached', '--quiet', '--', relative])
+        if result.returncode == 0:
+            return 'no changes to commit'
+        if result.returncode != 1:
+            return 'git diff failed: ' + result.stdout.strip()
+
+        message = 'Update Whitelist ' + time.strftime('%Y-%m-%d %H:%M:%S')
+        result = run_git(['commit', '-m', message, '--', relative])
+        if result.returncode:
+            return 'git commit failed: ' + result.stdout.strip()
+
+        result = run_git(['push', 'origin', 'HEAD'])
+        if result.returncode:
+            return 'committed but git push failed: ' + result.stdout.strip()
+
+        return 'committed and pushed'
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 'git sync failed: ' + str(exc)
+
+
+def save(stdscr=None):
     with open(DATA_FILE, 'w', encoding='utf-8') as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
         f.write('\n')
     state['dirty'] = False
+    message = 'Saved and ' + sync_to_git()
+    if stdscr is None:
+        print(message + ' ' + DATA_FILE)
+    else:
+        flash(stdscr, message, wait=False)
 
 
 def prompt(stdscr, text, default=''):
@@ -165,7 +214,7 @@ def edit_hashes(stdscr, user):
         if key in (ord('q'), 27):
             break
         if key == ord('s'):
-            save()
+            save(stdscr)
         elif key == ord('n'):
             value = prompt(stdscr, 'hash / username / user id').strip()
             if not value:
@@ -209,7 +258,7 @@ def edit_tags(stdscr, tags):
         if key in (ord('q'), 27):
             break
         if key == ord('s'):
-            save()
+            save(stdscr)
         elif key == ord('n'):
             text = prompt(stdscr, 'tag text')
             color_raw = prompt(stdscr, 'color r,g,b', '255,255,255')
@@ -241,7 +290,7 @@ def edit_user(stdscr, user_id, user):
         if key in (ord('q'), 27):
             return
         if key == ord('s'):
-            save()
+            save(stdscr)
         elif key in (10, 13):
             if sel == 1:
                 user['level'] = edit_value(stdscr, 'level', user.get('level', 1), int)
@@ -265,7 +314,7 @@ def edit_users(stdscr):
         if key in (ord('q'), 27):
             return
         if key == ord('s'):
-            save()
+            save(stdscr)
         elif key == ord('a'):
             auto_add_user(stdscr)
         elif key == ord('n'):
@@ -291,7 +340,7 @@ def edit_tag_users(stdscr):
         if key in (ord('q'), 27):
             return
         if key == ord('s'):
-            save()
+            save(stdscr)
         elif key == ord('n'):
             uid = prompt(stdscr, 'user id')
             if uid:
@@ -316,7 +365,7 @@ def edit_blacklist(stdscr):
         if key in (ord('q'), 27):
             return
         if key == ord('s'):
-            save()
+            save(stdscr)
         elif key == ord('n'):
             uid = prompt(stdscr, 'user id')
             reason = prompt(stdscr, 'reason')
@@ -345,7 +394,7 @@ def edit_announcement(stdscr):
         if key in (ord('q'), 27):
             return
         if key == ord('s'):
-            save()
+            save(stdscr)
         elif key in (10, 13):
             if sel == 0:
                 ann['text'] = prompt(stdscr, 'text', ann.get('text', ''))
@@ -371,7 +420,7 @@ def main(stdscr):
             if not state['dirty'] or confirm(stdscr, 'unsaved changes, quit anyway?'):
                 break
         elif key == ord('s'):
-            save()
+            save(stdscr)
         elif key in (10, 13):
             name = sections[sel]
             if name == 'WhitelistedUsers':
@@ -397,4 +446,3 @@ if __name__ == '__main__':
         pass
     if state['dirty']:
         save()
-        print('Saved ' + DATA_FILE)
