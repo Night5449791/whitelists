@@ -42,22 +42,22 @@ def sync_to_git():
     try:
         result = run_git(['add', '--', relative])
         if result.returncode:
-            return 'git add failed: ' + result.stdout.strip()
+            return 'git add failed: ' + ' '.join(result.stdout.split())
 
         result = run_git(['diff', '--cached', '--quiet', '--', relative])
         if result.returncode == 0:
             return 'no changes to commit'
         if result.returncode != 1:
-            return 'git diff failed: ' + result.stdout.strip()
+            return 'git diff failed: ' + ' '.join(result.stdout.split())
 
         message = 'Update Whitelist ' + time.strftime('%Y-%m-%d %H:%M:%S')
         result = run_git(['commit', '-m', message, '--', relative])
         if result.returncode:
-            return 'git commit failed: ' + result.stdout.strip()
+            return 'git commit failed: ' + ' '.join(result.stdout.split())
 
         result = run_git(['push', 'origin', 'HEAD'])
         if result.returncode:
-            return 'committed but git push failed: ' + result.stdout.strip()
+            return 'committed but git push failed: ' + ' '.join(result.stdout.split())
 
         return 'committed and pushed'
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -76,12 +76,26 @@ def save(stdscr=None):
         flash(stdscr, message, wait=False)
 
 
+def screen_text(text, width):
+    cleaned = ''.join(char if 32 <= ord(char) < 127 else ' ' for char in str(text))
+    return cleaned[:max(0, width - 1)]
+
+
+def draw_line(stdscr, text):
+    h, w = stdscr.getmaxyx()
+    try:
+        stdscr.addnstr(h - 1, 0, ' ' * max(0, w - 1), max(0, w - 1), curses.A_REVERSE)
+        stdscr.addnstr(h - 1, 0, screen_text(text, w), max(0, w - 1), curses.A_REVERSE)
+    except curses.error:
+        pass
+    stdscr.refresh()
+
+
 def prompt(stdscr, text, default=''):
     curses.curs_set(1)
     h, w = stdscr.getmaxyx()
     hint = text + ((' [' + default + ']') if default else '') + ': '
-    stdscr.addnstr(h - 1, 0, ' ' * (w - 1), w - 1, curses.A_REVERSE)
-    stdscr.addnstr(h - 1, 0, hint[:w - 1], w - 1, curses.A_REVERSE)
+    draw_line(stdscr, hint)
     stdscr.refresh()
     curses.echo()
     try:
@@ -97,10 +111,7 @@ def confirm(stdscr, text):
 
 
 def flash(stdscr, text, wait=True):
-    h, w = stdscr.getmaxyx()
-    stdscr.addnstr(h - 1, 0, ' ' * (w - 1), w - 1, curses.A_REVERSE)
-    stdscr.addnstr(h - 1, 0, text[:w - 1], w - 1, curses.A_REVERSE)
-    stdscr.refresh()
+    draw_line(stdscr, text)
     if wait:
         stdscr.getch()
 
