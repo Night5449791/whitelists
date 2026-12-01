@@ -114,6 +114,27 @@
         }
       ],
       "note": "Fellow Mimi"
+    },
+    "5617811328446457486": {
+      "hashes": [
+        "5ee4e1c16e352cac87ebdefe6d361517fc73b460a6d7f0b9a1484242a200b3d5fe588270530446caff430335f131dcb4b05c78cae6757f4ba8bb221d32a7939d",
+        "3605cb001c3b5e6e52d2d2e33c91bac088833ebc7feeaf9ce5ba33edfdf6d9f4343ad62269f1c13616ea3ef358517bfb35e648e4ac12c9c3389e7451d69c29c5",
+        "0aad98f9ae2e5bf7833c3d64ceb6b72a837c1775830683953c6a1430d3b214e431ca9fff0a80f07dcba7a2c724ae7978a18ea22efb678569de5b69f2d4f6630f"
+      ],
+      "attackable": false,
+      "level": 1,
+      "time": 0,
+      "tags": [
+        {
+          "text": "kxuser",
+          "color": [
+            123,
+            47,
+            123
+          ]
+        }
+      ],
+      "note": "kxuser"
     }
   },
   "WhitelistedTags": {
